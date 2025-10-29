@@ -31,7 +31,7 @@ _sacman() {
         # An operation must start with one of these letters.
         # We assume the FIRST such argument is the operation.
         case "$word" in
-            -[SRQFTJNH]*)
+            -[SRQFTJN]*)
                 if [[ -z "$sacman_op_arg" ]]; then
                     sacman_op_arg="$word"
                 else
@@ -46,9 +46,8 @@ _sacman() {
         esac
     done
     
-    # 3. Translate the sacman operation into a systemctl/journalctl command.
+    # 3. Translate the sacman operation into a systemctl command.
     local systemctl_cmd=""
-    local use_journalctl=0
     
     if [[ -n "$sacman_op_arg" ]]; then
         local opts="${sacman_op_arg##-}" 
@@ -102,50 +101,22 @@ _sacman() {
                 ;;
         esac
     fi
-
-    # If no valid operation was found that takes a unit, exit.
-    if [[ "$use_journalctl" -eq 0 && -z "$systemctl_cmd" ]]; then
-        return 0
-    fi
     
-    # 4. Delegate to the correct completion function (_systemctl or _journalctl)
-    if [[ "$use_journalctl" -eq 1 ]]; then
-        # Ensure _journalctl is available
-        if ! (( $+functions[_journalctl] )); then
-            emulate -L zsh
-            local compfile="${(v)fpath[(r)_journalctl]}"
-            if [[ -f "$compfile" ]]; then
-                source "$compfile"
-            else
-                _message 'could not load _journalctl completion script'
-                return 1
-            fi
-        fi
-        
-        # Reconstruct for journalctl: journalctl -u <unit>
-        local -a new_prefix=("journalctl" "-u")
-        new_prefix+=("${unit_args[@]}")
-        local -a suffix_words=("${words[@]:$CURRENT}")
-        local -a words=("${new_prefix[@]}" "${words[$CURRENT]:-}" "${suffix_words[@]}")
-        local CURRENT=$((${#new_prefix[@]} + 1))
-        
-        _journalctl
-    else
-        # Reconstruct for systemctl
-        local -a new_prefix
-        new_prefix=("systemctl")
-        if [[ -n "$user_flag" ]]; then
-            new_prefix+=("$user_flag")
-        fi
-        new_prefix+=("$systemctl_cmd")
-        new_prefix+=("${unit_args[@]}")
-
-        local -a suffix_words=("${words[@]:$CURRENT}")
-        local -a words=("${new_prefix[@]}" "${words[$CURRENT]:-}" "${suffix_words[@]}")
-        local CURRENT=$((${#new_prefix[@]} + 1))
-        
-        _systemctl
+    # 4. Delegate to the correct completion function
+    # Reconstruct for systemctl
+    local -a new_prefix
+    new_prefix=("systemctl")
+    if [[ -n "$user_flag" ]]; then
+        new_prefix+=("$user_flag")
     fi
+    new_prefix+=("$systemctl_cmd")
+    new_prefix+=("${unit_args[@]}")
+
+    local -a suffix_words=("${words[@]:$CURRENT}")
+    local -a words=("${new_prefix[@]}" "${words[$CURRENT]:-}" "${suffix_words[@]}")
+    local CURRENT=$((${#new_prefix[@]} + 1))
+    
+    _systemctl
     
     return $?
 }
