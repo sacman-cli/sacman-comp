@@ -58,36 +58,45 @@ _sacman() {
         case $opts in
             S*)
                 if   [[ "$opts" == *d* ]]; then systemctl_cmd="reload"
-                elif [[ "$opts" == *t* && "$opts" == *y* ]]; then systemctl_cmd="restart"
+                elif [[ "$opts" == *t* && 
+                        "$opts" == *y* ]]; then systemctl_cmd="restart"
                 elif [[ "$opts" == *t* ]]; then systemctl_cmd="start"
+                # thaw, has same units as stop
+                elif [[ "$opts" == *e* ]]; then systemctl_cmd="stop"
                 elif [[ "$opts" == *y* ]]; then systemctl_cmd="reenable"
                 else systemctl_cmd="enable"; fi
                 ;;
             R*)
-                if   [[ "$opts" == *t* ]]; then systemctl_cmd="stop"
+                if   [[ "$opts" == *c* ]]; then systemctl_cmd="clean"
+                # freeze, but has same units as stop
+                elif [[ "$opts" == *e* ]]; then systemctl_cmd="stop" 
+                elif [[ "$opts" == *k* ]]; then systemctl_cmd="kill"
                 elif [[ "$opts" == *m* ]]; then systemctl_cmd="mask"
+                elif [[ "$opts" == *t* ]]; then systemctl_cmd="stop"
+                elif [[ "$opts" == *v* ]]; then systemctl_cmd="revert"
                 else systemctl_cmd="disable"; fi
                 ;;
             Q*)
-                if   [[ "$opts" == *l* ]]; then systemctl_cmd="list-unit-files"
-                elif [[ "$opts" == *i* ]]; then systemctl_cmd="is-active"
-                elif [[ "$opts" == *d* ]]; then systemctl_cmd="cat"
-                elif [[ "$opts" == *u* ]]; then systemctl_cmd="show" 
-                else systemctl_cmd="status"; fi
+                if   [[ "$opts" == *i* ]]; then systemctl_cmd="status"
+                elif [[ "$opts" == *d* ]]; then systemctl_cmd="list-dependencies"
+                # j, k, l, m, o, p, t, y
+                else return 0; fi
                 ;;
             F*)
-                if [[ "$opts" == *e* ]]; then systemctl_cmd="edit"; fi
+                if   [[ "$opts" == *e* ]]; then systemctl_cmd="edit"; 
+                elif [[ "$opts" == *c* ]]; then systemctl_cmd="cat"; 
+                else return 0; fi
                 ;;
             T*)
                 if   [[ "$opts" == *e* ]]; then systemctl_cmd="is-failed"
                 elif [[ "$opts" == *s* ]]; then systemctl_cmd="is-enabled"
-                elif [[ "$opts" == *a* ]]; then systemctl_cmd="is-active"
-                else systemctl_cmd="is-active"; fi # Default for -T
+                elif [[ "$opts" == *c* ]]; then systemctl_cmd="is-system-running"
+                else return 0; fi
                 ;;
             J*)
-                use_journalctl=1
+                if   [[ "$opts" == *c* ]]; then systemctl_cmd="cancel"
+                else return 0; fi
                 ;;
-            # Commands that take no units
             N*)
                 return 0
                 ;;
